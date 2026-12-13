@@ -1,11 +1,12 @@
-version: "3.8"
 services:
   bee:
     build: .
     container_name: bee-bee
+    # Bound to 127.0.0.1: reachable from this machine only. A server that publishes
+    # the site puts its own reverse proxy in front (TLS for page and WebSocket).
     ports:
-      - "8080:8080"   # HTTP static site
-      - "8765:8765"   # WebSocket server
+      - "127.0.0.1:8080:8080"   # HTTP static site
+      - "127.0.0.1:8765:8765"   # WebSocket server
     environment:
       HTTP_PORT: 8080
       WS_PORT: 8765
@@ -15,6 +16,12 @@ services:
       STATIC_DIR: /app/www
     volumes:
       - ./certs:/certs:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=3)"]
+      start_period: 20s
+      interval: 30s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
     # If you don't want TLS inside container, remove WS_CERT/WS_KEY or cert volume.
 
